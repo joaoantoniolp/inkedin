@@ -39,8 +39,8 @@ router.get('/', async (req, res) => {
   const { nome, estilo, cidade, estado, preco_max, avaliacao_min } = req.query;
 
   let sql = `
-    SELECT pt.id, u.nome, pt.bio, pt.estudio, pt.cidade, pt.estado,
-           pt.valor_minimo, pt.valor_maximo, pt.avaliacao_media,
+    SELECT pt.id, u.nome, u.email, u.telefone, pt.bio, pt.estudio, pt.cidade,
+           pt.estado, pt.valor_minimo, pt.valor_maximo, pt.avaliacao_media,
            pt.instagram, pt.foto_perfil,
            GROUP_CONCAT(e.nome, ', ') AS estilos
     FROM perfis_tatuadores pt
@@ -77,7 +77,7 @@ router.get('/usuario/:usuario_id', async (req, res) => {
 
   try {
     const tatuador = await queryOne(`
-      SELECT pt.id, u.id AS usuario_id, u.nome, u.email,
+      SELECT pt.id, u.id AS usuario_id, u.nome, u.email, u.telefone,
              pt.bio, pt.estudio, pt.cidade, pt.estado,
              pt.valor_minimo, pt.valor_maximo, pt.avaliacao_media,
              pt.instagram, pt.foto_perfil,
@@ -113,7 +113,7 @@ router.get('/usuario/:usuario_id', async (req, res) => {
 
 router.put('/usuario/:usuario_id', async (req, res) => {
   const { usuario_id } = req.params;
-  const { bio, estudio, cidade, estado, valor_minimo, valor_maximo, instagram, estilos } = req.body;
+  const { bio, estudio, cidade, estado, valor_minimo, valor_maximo, instagram, estilos, telefone } = req.body;
 
   try {
     const existente = await queryOne(
@@ -135,6 +135,10 @@ router.put('/usuario/:usuario_id', async (req, res) => {
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       `, [usuario_id, bio, estudio, cidade, estado, valor_minimo, valor_maximo, instagram]);
       tatuadorId = result.lastID;
+    }
+    // Só mexe no telefone se ele veio na requisição (o painel do site não envia)
+    if (telefone !== undefined) {
+      await run('UPDATE usuarios SET telefone = ? WHERE id = ?', [telefone || null, usuario_id]);
     }
 
     await run('DELETE FROM tatuador_estilos WHERE tatuador_id = ?', [tatuadorId]);
